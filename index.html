@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>みみをまもれ！</title>
+<meta name="claude:search" content="ピクセルアートのかわいいミニゲーム。音楽にノってきたうさぎのミミがこっそり音量を上げるので、さげるボタンをタップしてメーターをちょうどいい音量にキープする。レベルが上がるとスピーカーやテレビも鳴りだしてむずかしくなる。耳を大切にする聴き方のヒントつき。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やさしくてかわいい、でもすっきり
+   IDEA: ピンクの携帯ゲーム機
+   PICTURE: ドット絵の部屋でヘッドホンうさぎがノって、♪がたくさん舞う
+   COLOUR and TYPE: ピンク・白・プラム、差し色ミント／危険は赤。DotGothic16
+   LAYOUT: 上にハートとLV、中央に部屋、下に吹き出しと「さげる」ボタン */
+:root{color-scheme:light dark;--bg:light-dark(#ffe6ef,#26121e);--txt:light-dark(#4a2238,#ffe1ec);--sub:light-dark(#a0587a,#f0a9c5);--ink:#4a2238;--hot:#ff4f8b;--shell:#ffb6cf;--shd:#d9668f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 'DotGothic16',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.nt{clip-path:polygon(0 var(--n),var(--n) var(--n),var(--n) 0,calc(100% - var(--n)) 0,calc(100% - var(--n)) var(--n),100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,var(--n) calc(100% - var(--n)),0 calc(100% - var(--n)))}
+button{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:460px;margin:0 auto;padding:16px 12px 28px}
+.console{--n:12px;background:var(--shell);padding:14px 12px 16px;color:var(--ink)}
+.hud{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.hearts{display:flex;gap:4px}.hearts span{display:block;line-height:0}
+.hearts .lost{opacity:.35}.hearts .hit{animation:hit .5s steps(4)}
+@keyframes hit{0%,50%{transform:translateY(-4px)}25%,75%{transform:translateY(2px)}}
+.sc{font-size:13px;margin-top:4px;white-space:nowrap}.sc b{font-weight:400;font-size:16px;letter-spacing:.04em}
+.mult{color:var(--hot);margin-left:4px}
+.rt{text-align:right}
+.lv{font-size:28px;line-height:1;color:var(--hot);text-shadow:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff,2px 2px #fff,-2px -2px #fff,2px -2px #fff,-2px 2px #fff;margin-top:6px}
+.mute{font-size:12px;background:#fff;color:var(--ink);padding:3px 8px;--n:3px;min-height:28px}
+</style>
+<main class="wrap">
+<div class="console nt">
+  <header class="hud">
+    <div><div class="hearts" id="hearts" aria-label="のこりハート"></div>
+      <div class="sc">SCORE <b id="score">000000</b><span class="mult" id="mult"></span></div></div>
+    <div class="rt"><button class="mute nt" id="mute" aria-label="音のオンオフ">♪ ON</button><div class="lv" id="lv">LV-1</div></div>
+  </header>
+
+<style>
+.stage{--n:8px;position:relative;background:var(--ink);padding:4px}
+.stage canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;image-rendering:crisp-edges}
+.stage.shake canvas{animation:shk .12s steps(2) infinite}
+@keyframes shk{0%{transform:translate(2px,0)}50%{transform:translate(-2px,1px)}}
+.ov{position:absolute;inset:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(255,232,241,.8);text-align:center;overflow:hidden}
+.hide{display:none!important}
+.logo{position:relative;font-size:clamp(36px,11vw,52px);line-height:1.08;color:var(--hot);margin:0;font-weight:400;
+ text-shadow:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,3px 3px #fff,-3px -3px #fff,3px -3px #fff,-3px 3px #fff,0 7px 0 #c2406f}
+.logo small{display:block;font-size:.5em;color:#ff7fac}
+.fl{position:absolute;font-size:22px;animation:fl 2.4s ease-in-out infinite;text-shadow:2px 2px 0 #fff}
+@keyframes fl{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-10px) rotate(8deg)}}
+.big{filter:drop-shadow(0 5px 0 #b83a68)}.big:active{transform:translateY(4px);filter:drop-shadow(0 1px 0 #b83a68)}
+.big .bo{--n:6px;display:block;background:var(--ink);padding:3px}
+.big .bi{--n:4px;display:block;background:var(--hot);color:#fff;font-size:22px;padding:8px 30px}
+.ovsc{font-size:15px;line-height:1.5}.ovsc b{display:block;font-size:34px;font-weight:400;color:var(--hot)}
+.kiin{position:absolute;top:12px;right:14px;font-size:22px;color:#ff4d6a;text-shadow:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff;display:none;animation:jit .1s steps(2) infinite}
+.kiin.on{display:block}
+@keyframes jit{0%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}}
+.banner{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:44px;color:var(--hot);opacity:0;pointer-events:none;
+ text-shadow:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,3px 3px #fff,-3px -3px #fff,0 6px 0 #c2406f}
+.banner.pop{animation:pop 1.3s steps(8) forwards}
+@keyframes pop{0%{opacity:1;transform:scale(.4)}20%{transform:scale(1.15)}30%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-14px)}}
+</style>
+  <div class="stage nt" id="stage">
+    <canvas id="cv" width="160" height="120" aria-label="うさぎのミミがヘッドホンで音楽を聴いている部屋"></canvas>
+    <div class="kiin" id="kiin">キーン！</div>
+    <div class="banner" id="banner"></div>
+    <div class="ov" id="title">
+      <span class="fl" style="left:8%;top:12%;color:#5fd6b0">♪</span><span class="fl" style="left:20%;top:70%;color:#b9a4ff;animation-delay:-.6s">♫</span>
+      <span class="fl" style="right:9%;top:16%;color:#ffb020;animation-delay:-1.2s">♫</span><span class="fl" style="right:16%;top:68%;color:#ff4f8b;animation-delay:-1.8s">♪</span>
+      <span class="fl" style="left:45%;top:5%;color:#ff7fac;animation-delay:-.9s">♪</span><span class="fl" style="left:6%;top:42%;color:#ff4f8b;animation-delay:-1.5s">♪</span>
+      <span class="fl" style="right:5%;top:44%;color:#5fd6b0;animation-delay:-.3s">♪</span><span class="fl" style="left:52%;bottom:6%;color:#b9a4ff;animation-delay:-2s">♫</span>
+      <h1 class="logo"><small>♪ みみを ♪</small>まもれ！</h1>
+      <button class="big" id="start"><span class="bo nt"><span class="bi nt">スタート ♪</span></span></button>
+    </div>
+    <div class="ov hide" id="over">
+      <h2 class="logo" style="font-size:34px">おしまい</h2>
+      <div class="ovsc">SCORE<b id="osc">0</b>ベスト <span id="obest">0</span>　／　LV-<span id="olv">1</span> まで</div>
+      <button class="big" id="again"><span class="bo nt"><span class="bi nt">もういちど ♪</span></span></button>
+    </div>
+  </div>
+
+<style>
+.dlg{position:relative;margin-top:22px;cursor:default}
+.dlg.talk{cursor:pointer}
+.tag{--n:4px;position:absolute;top:-14px;left:14px;z-index:1;background:#c2406f;padding:2px}
+.tag span{--n:3px;display:block;background:#fff;color:#c2406f;padding:0 16px;font-size:14px}
+.f1{--n:8px;background:#ff8fb6;padding:5px}.f2{--n:6px;background:#c2406f;padding:2px}
+.f3{--n:4px;position:relative;background:#fff;padding:16px 18px 12px;min-height:96px}
+#msg{margin:0;font-size:15px;line-height:1.65;white-space:pre-line;color:var(--ink)}
+.nx{position:absolute;right:12px;bottom:6px;font-size:14px;color:#c2406f;animation:bl .8s steps(1) infinite}
+.nx b{font-weight:400;font-size:11px;margin-right:4px}
+@keyframes bl{50%{opacity:0}}
+</style>
+  <div class="dlg" id="dlg" role="button" tabindex="0" aria-live="polite">
+    <div class="tag nt"><span class="nt">ミミ</span></div>
+    <div class="f1 nt"><div class="f2 nt"><div class="f3 nt"><p id="msg"></p><span class="nx hide" id="next"><b>タップでつぎへ</b>▶</span></div></div></div>
+  </div>
+
+<style>
+.ctrl{display:grid;gap:8px;margin-top:14px}
+.sb{filter:drop-shadow(0 4px 0 var(--shd));text-align:left}
+.sb:active{transform:translateY(3px);filter:drop-shadow(0 1px 0 var(--shd))}
+.sb .bo{--n:6px;display:block;background:var(--ink);padding:3px}
+.sb .bi{--n:4px;display:block;background:#fff;padding:8px 10px 8px}
+.sb.tele .bi{background:#fff4c4}.sb.danger .bi{background:#ffdbe2}
+.top{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;overflow:hidden}
+.top svg{flex:none}
+.trk{display:block;position:relative;height:12px;margin:9px 3px 9px;box-shadow:0 0 0 2px var(--ink);
+ background:linear-gradient(90deg,#dcd0ff 0 25%,#a6ecd5 25% 60%,#ffe28f 60% 80%,#ff8a9b 80%)}
+.mk{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;background:var(--ink);left:45%}
+.dn{--n:3px;display:block;text-align:center;font-size:17px;color:#fff;background:var(--hot);padding:3px 0}
+.sb.danger .dn{animation:bl .3s steps(1) infinite}
+.zl{margin-left:auto;font-size:11px;color:#a0587a}
+</style>
+  <div class="ctrl" id="ctrl"></div>
+</div>
+
+<style>
+.note{font-size:12px;line-height:1.7;color:var(--sub);margin:16px 4px 0}
+.note a{color:inherit}
+</style>
+<p class="note">さげるボタンをタップ（パソコンは 1・2・3 キー）。メーターを みどりにキープすると ×ボーナス♪<br>
+※ゲームの音は、メーターが赤くなっても小さめの安全な音量のまま鳴ります。うるささは画面のゆれや♪で表しています。<br>
+耳のヒントの参考：<a href="https://www.ad-c.or.jp/pretest/campaign/support/support_02.html">ACジャパン「あのおと あのこえ」</a></p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+const C={ink:'#4a2238',wall:'#ffd6e4',wall2:'#ffc6da',cream:'#fff3f7',floor:'#f6a8c6',floor2:'#ea92b5',wh:'#ffffff',pk:'#ff9cc0',hot:'#ff4f8b',sky:'#c4eaff',sky2:'#a9ddff',mint:'#5fd6b0',lil:'#b9a4ff',lil2:'#7c66d6',red:'#ff4d6a',tear:'#7cc8ff',gold:'#ffb020'};
+const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
+function E(x,y,rx,ry,c){x=Math.round(x);y=Math.round(y);cx.fillStyle=c;for(let j=-ry;j<=ry;j++){const hw=Math.round(rx*Math.sqrt(Math.max(0,1-(j*j)/(ry*ry))));cx.fillRect(x-hw,y+j,hw*2+1,1)}}
+const EO=(x,y,rx,ry,c)=>{E(x,y,rx+1,ry+1,C.ink);E(x,y,rx,ry,c)};
+function BM(rows,x,y,c,s=1){cx.fillStyle=c;x=Math.round(x);y=Math.round(y);rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')cx.fillRect(x+i*s,y+j*s,s,s)})}
+const N1=['..#..','..##.','..#.#','..#..','.##..','###..','##...'];
+const N2=['..#####','..#####','..#...#','..#...#','.##..##','###.###','##..##.'];
+const EX=['##','##','##','##','..','##'];
+const SP=['..#..','..#..','#####','..#..','..#..'];
+const HEART=['.##.##.','#w#####','#######','.#####.','..###..','...#...'];
+const ICON={hp:['..####..','.#....#.','#......#','#......#','##....##','##....##','##....##'],
+ sp:['######','#....#','#.##.#','#....#','#.##.#','#.##.#','######'],
+ tv:['.#..#...','..##....','########','#......#','#......#','########','.#....#.']};
+function svg(rows,map,s){const w=rows[0].length,h=rows.length;let r='';rows.forEach((row,y)=>{for(let x=0;x<w;x++){const c=map[row[x]];if(c)r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`}});return `<svg viewBox="0 0 ${w} ${h}" width="${w*s}" height="${h*s}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
+const pick=a=>a[Math.random()*a.length|0];
+
+/* ---------- audio (output is capped quiet on purpose) ---------- */
+let ac=null,mg,sg,nbuf,muted=false,step=0,nt=0,loud=40,kiinOsc=null;
+function initAudio(){
+  if(ac){ac.resume();return}
+  try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-22;comp.ratio.value=10;comp.connect(ac.destination);
+  mg=ac.createGain();mg.gain.value=.07;mg.connect(comp);sg=ac.createGain();sg.gain.value=.12;sg.connect(comp);
+  nbuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  nt=ac.currentTime+.05;setInterval(sched,25);
+}
+const mf=m=>440*2**((m-69)/12);
+function tone(f,t,d,type,g,dest,f2){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.005);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(dest);o.start(t);o.stop(t+d+.03)}
+function noise(t,d,g,hp,dest){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=hp;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(a);a.connect(dest);s.start(t);s.stop(t+d+.03)}
+const MEL=[72,0,76,0,79,0,76,0,77,0,76,74,72,0,0,0, 74,0,77,0,81,0,79,77,76,0,74,0,72,0,0,0,
+ 72,0,76,79,84,0,83,0,81,79,77,0,79,0,0,0, 77,0,76,0,74,0,76,74,72,0,0,0,67,0,72,0];
+const BAS=[48,48,50,43,41,43,45,48],CH=[[60,64,67],[62,65,69],[65,69,72],[60,64,67]];
+const bpm=()=>112+loud*.45;
+function sched(){
+  if(state!=='play'&&state!=='talk'){nt=ac.currentTime+.05;return}
+  while(nt<ac.currentTime+.12){playStep(step,nt);nt+=60/bpm()/4;step=(step+1)%64}
+}
+function playStep(s,t){
+  const bar=s>>4,i=s&15,L=loud,m=MEL[s];
+  if(m)tone(mf(m),t,.15,L>82?'sawtooth':'square',.07,mg);
+  if(i%2===0)tone(mf(BAS[bar*2+(i>=8?1:0)]+(i%4===2?12:0)),t,.13,'triangle',.17,mg);
+  if(i%8===0||(L>30&&i%4===0))tone(150,t,.12,'sine',.28,mg,45);
+  if(L>50&&(i===4||i===12))noise(t,.1,.12,1800,mg);
+  if(L>35&&i%2===1)noise(t,.03,.05,7000,mg);
+  if(L>65){const c=CH[bar];tone(mf(c[i%3]+12),t,.06,'square',.03,mg)}
+}
+const se={
+  down(){if(!ac)return;const t=ac.currentTime;tone(900,t,.06,'square',.1,sg,480);tone(1500,t+.04,.05,'square',.05,sg)},
+  tele(){if(!ac)return;const t=ac.currentTime;tone(1300,t,.05,'square',.07,sg);tone(1750,t+.06,.07,'square',.07,sg)},
+  hurt(){if(!ac)return;tone(240,ac.currentTime,.32,'sawtooth',.12,sg,70)},
+  lv(){if(!ac)return;const t=ac.currentTime;[72,76,79,84].forEach((m,k)=>tone(mf(m),t+k*.09,.13,'square',.08,sg))},
+  combo(){if(!ac)return;const t=ac.currentTime;tone(mf(84),t,.07,'square',.06,sg);tone(mf(91),t+.07,.1,'square',.06,sg)},
+  over(){if(!ac)return;const t=ac.currentTime;[72,67,64,60].forEach((m,k)=>tone(mf(m),t+k*.15,.22,'triangle',.14,sg))}
+};
+function kiinTone(on){
+  if(!ac)return;
+  if(on&&!kiinOsc){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=4200;a.gain.value=0;a.gain.linearRampToValueAtTime(.012,ac.currentTime+.3);o.connect(a);a.connect(sg);o.start();kiinOsc={o,a}}
+  if(!on&&kiinOsc){const k=kiinOsc;k.a.gain.linearRampToValueAtTime(0,ac.currentTime+.1);k.o.stop(ac.currentTime+.15);kiinOsc=null}
+}
+
+/* ---------- words ---------- */
+const L={good:['いい感じ〜♪','このくらいが ちょうどいいね','ふんふふ〜ん♪','おみみ よろこんでる！'],
+ up:['ノってきた〜！もっとあげちゃお！','この曲すき！おっきくしよ〜','サビだ〜！音量アップ！','もうちょっとだけ…♪'],
+ feint:['…やっぱり やめとこ','あれ？いまのままで いいかも'],
+ danger:['みみが キーンってする〜！','うるさすぎて くらくら…','おみみ いたいよぉ'],
+ quiet:['きこえないよぉ…','しーん……さみしい'],
+ combo:['きもちいい音〜！','ずっと聴いていられる♪','この音量、さいこう！']};
+const TIPS=['小さめの音量で聴くクセをつけると、みみが長もちするよ♪',
+ 'ミミが フェイントしてくるかも…？\nあわてて さげすぎないでね',
+ 'スピーカーもついちゃった！\nまわりがうるさいと、つい音を上げちゃうよね',
+ 'テレビまで！？\nノイズキャンセルを使うと、音を上げなくても聴こえるよ',
+ '大きな音で 長い時間 聴きつづけないでね',
+ 'みみが キーンとしたら、ちょっと休けいしよう',
+ '好きな音や声を、ずっと楽しめるように♪'];
+const HOWTO='ミミは音楽にノってくると、こっそり音量をあげちゃうの。\n「さげる」をタップして、メーターを みどりにキープしてね♪';
+let typeT=null,lastSay=0;
+function say(txt,force){const now=performance.now();if(!force&&now-lastSay<1600)return;lastSay=now;clearInterval(typeT);let k=0;const m=$('msg');m.textContent='';typeT=setInterval(()=>{k++;m.textContent=txt.slice(0,k);if(k>=txt.length)clearInterval(typeT)},28)}
+
+/* ---------- game ---------- */
+const SRC=[{id:'hp',name:'ヘッドホン'},{id:'sp',name:'スピーカー'},{id:'tv',name:'テレビ'}];
+const LV_LEN=20;
+let state='title',G,best=0,ph=0,tt=0,frame=0,P=[],paused=false;
+try{best=+localStorage.getItem('mimi-best')||0}catch(e){}
+const mk=i=>({...SRC[i],vol:45,next:1.8+Math.random()*1.5,tele:0,feint:false,ramp:0,acc:0});
+const cfg=lv=>({drift:1+lv*.7,gap:Math.max(1.1,4.2-lv*.45),tele:Math.max(.38,.95-lv*.09),push:Math.min(30,16+lv*2),feint:lv>=3?Math.min(.35,.1+lv*.04):0,n:lv>=5?3:lv>=4?2:1});
+const zone=v=>v<25?'quiet':v<60?'good':v<80?'warn':'danger';
+function newGame(){G={lv:1,t:0,score:0,hearts:5,streak:0,mult:1,dmg:0,flash:0,lastZ:'good',src:[mk(0)]}}
+newGame();
+
+function renderHearts(hit){$('hearts').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i>=G.hearts?'lost':''} ${hit&&i===G.hearts?'hit':''}">${svg(HEART,{'#':'#ff4f8b','w':'#fff'},4)}</span>`).join('')}
+function buildCtrl(){
+  const c=$('ctrl');c.style.gridTemplateColumns=`repeat(${G.src.length},minmax(0,1fr))`;
+  c.innerHTML=G.src.map((s,i)=>`<button class="sb" data-i="${i}" aria-label="${s.name}の音をさげる"><span class="bo nt"><span class="bi nt">
+   <span class="top">${svg(ICON[s.id],{'#':C.ink},2)}<span>${s.name}</span>${G.src.length===1?'<span class="zl" id="zl0"></span>':''}</span>
+   <span class="trk"><i class="mk" id="mk${i}"></i></span><span class="dn nt">さげる ▼</span></span></span></button>`).join('');
+}
+const ZL={quiet:'ちいさすぎ',good:'ちょうどいい',warn:'ちょっと大きい',danger:'キケン！'};
+function down(i){
+  if(state!=='play')return;const s=G.src[i];if(!s)return;
+  s.vol=Math.max(0,s.vol-16);s.ramp=0;se.down();
+}
+$('ctrl').addEventListener('pointerdown',e=>{const b=e.target.closest('.sb');if(!b)return;e.preventDefault();down(+b.dataset.i)});
+addEventListener('keydown',e=>{
+  if(state==='play'&&['1','2','3'].includes(e.key)){down(+e.key-1);e.preventDefault()}
+  else if(state==='play'&&(e.key===' '||e.key==='ArrowDown')){down(0);e.preventDefault()}
+  else if(state==='talk'&&(e.key==='Enter'||e.key===' ')){resume();e.preventDefault()}
+});
+$('dlg').addEventListener('click',()=>{if(state==='talk')resume()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'♪ OFF':'♪ ON'});
+function banner(t){const b=$('banner');b.textContent=t;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+function start(){
+  initAudio();newGame();P=[];renderHearts();buildCtrl();$('lv').textContent='LV-1';$('mult').textContent='';
+  $('title').classList.add('hide');$('over').classList.add('hide');state='play';se.lv();banner('LV-1');say('ヘッドホンで音楽きこ〜っと♪',true);
+}
+$('start').addEventListener('click',start);$('again').addEventListener('click',start);
+function talk(txt){state='talk';$('next').classList.remove('hide');$('dlg').classList.add('talk');say(txt,true);setShake(false)}
+function resume(){state='play';paused=false;$('next').classList.add('hide');$('dlg').classList.remove('talk');banner('LV-'+G.lv);say(pick(L.good),true)}
+function setShake(on){$('stage').classList.toggle('shake',on);$('kiin').classList.toggle('on',on);kiinTone(on&&!muted)}
+function gameOver(){
+  state='over';setShake(false);se.over();const sc=Math.floor(G.score);
+  if(sc>best){best=sc;try{localStorage.setItem('mimi-best',best)}catch(e){}}
+  $('osc').textContent=sc;$('obest').textContent=best;$('olv').textContent=G.lv;$('over').classList.remove('hide');
+  say('みみが つかれちゃった…\n'+pick(TIPS.slice(4)),true);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){paused=true;talk('ちょっと休けい中…\nタップで つづきから♪')}});
+
+function update(dt){
+  if(state!=='play')return;
+  const c=cfg(G.lv);
+  for(const s of G.src){
+    s.vol+=c.drift*dt;
+    if(s.tele>0){s.tele-=dt;if(s.tele<=0){if(s.feint)say(pick(L.feint),true);else s.ramp=c.push;s.next=c.gap+Math.random()*1.2-.4}}
+    else{s.next-=dt;if(s.next<=0){s.tele=c.tele;s.feint=Math.random()<c.feint;se.tele();say(s.id==='hp'?pick(L.up):s.name+'も もっと おっきく〜！',true)}}
+    if(s.ramp>0){const d=Math.min(s.ramp,70*dt);s.vol+=d;s.ramp-=d}
+    s.vol=Math.max(0,Math.min(100,s.vol));
+  }
+  const zs=G.src.map(s=>zone(s.vol));
+  const z=zs.includes('danger')?'danger':zs.includes('quiet')?'quiet':zs.includes('warn')?'warn':'good';
+  if(z==='good'){G.streak+=dt;const m=1+Math.min(4,Math.floor(G.streak/3));if(m>G.mult){se.combo();if(m>=3)say(pick(L.combo))}G.mult=m;G.score+=10*G.mult*dt}
+  else{G.mult=1;if(z==='warn'){G.streak=Math.max(0,G.streak-dt*2);G.score+=4*dt}else{G.streak=0;if(z==='quiet')G.score+=dt}}
+  if(z!==G.lastZ){if(z==='danger')say(pick(L.danger),true);else if(z==='quiet')say(pick(L.quiet));else if(z==='good')say(pick(L.good));setShake(z==='danger');G.lastZ=z}
+  if(z==='danger'){G.dmg+=dt;if(G.dmg>=1.5){G.dmg=0;G.hearts--;G.flash=.35;se.hurt();renderHearts(true);if(G.hearts<=0){gameOver();return}}}
+  else G.dmg=Math.max(0,G.dmg-dt*.5);
+  G.t+=dt;
+  if(G.t>=LV_LEN){
+    G.lv++;G.t=0;const c2=cfg(G.lv);while(G.src.length<c2.n)G.src.push(mk(G.src.length));
+    G.src.forEach(s=>{s.vol=45;s.tele=0;s.ramp=0;s.next=1.5+Math.random()});G.lastZ='good';
+    buildCtrl();$('lv').textContent='LV-'+G.lv;se.lv();talk(`LV-${G.lv} へ！\n`+TIPS[Math.min(G.lv-2,TIPS.length-1)]);
+  }
+}
+
+/* ---------- drawing ---------- */
+const BX=80,BY=108,TVX=118,TVY=64,SPX=12,SPY=72;
+function room(){
+  R(0,0,160,86,C.wall);R(0,80,160,6,C.wall2);R(0,86,160,3,C.cream);R(0,89,160,31,C.floor);R(0,89,160,1,'#fbbcd3');
+  R(53,9,54,42,C.ink);R(54,10,52,40,C.wh);R(57,13,46,34,C.sky);R(57,37,46,10,C.sky2);
+  cx.save();cx.beginPath();cx.rect(57,13,46,34);cx.clip();const cl=57+((tt*3)%62)-10;E(cl,21,5,2,'#fff');E(cl+4,19,3,2,'#fff');E(cl+28>103?cl-30:cl+28,30,4,1,'#fff');cx.restore();
+  R(79,13,2,34,C.wh);R(57,29,46,2,C.wh);R(50,50,60,3,C.cream);R(50,53,60,1,'#e98cb0');
+  R(127,16,20,16,C.ink);R(128,17,18,14,'#fff');BM(['.##.##.','#######','#######','.#####.','..###..','...#...'],134,21,C.pk);
+}
+function speaker(on,v){
+  const p=v>40?Math.round(Math.abs(Math.sin(ph*Math.PI))*(v>70?2:1)):0,x=SPX,y=SPY;
+  R(x-1,y-1,24,36,C.ink);R(x,y,22,34,C.lil);R(x,y,22,2,'#d6caff');R(x,y+32,22,2,C.lil2);
+  EO(x+11,y+8,3,3,C.lil2);E(x+11,y+8,1,1,C.ink);EO(x+11,y+22,6+p,6+p,C.lil2);E(x+11,y+22,3+p,3+p,C.ink);E(x+10,y+21,1,1,'#9a87f0');
+}
+function tv(v){
+  const x=TVX,y=TVY;R(x+8,y-8,1,8,C.ink);R(x+7,y-9,1,1,C.ink);R(x+20,y-8,1,8,C.ink);R(x+21,y-9,1,1,C.ink);
+  R(x+4,y+24,2,9,C.ink);R(x+26,y+24,2,9,C.ink);R(x-1,y-1,34,26,C.ink);R(x,y,32,24,C.mint);R(x,y,32,2,'#9cefd6');
+  const sc=[C.pk,C.lil,C.sky,'#ffe08a'][Math.floor(ph)%4];R(x+3,y+3,22,18,C.ink);R(x+4,y+4,20,16,v>25?sc:'#6c5a66');
+  if(v>25)BM(N1,x+11,y+8,'#fff');R(x+27,y+5,3,3,C.ink);R(x+27,y+11,3,3,C.ink);
+}
+function eyes(st,x,y,right,blink){
+  const I=C.ink;
+  if(st==='excited'){const rows=right?['..#','.#.','#..','.#.','..#']:['#..','.#.','..#','.#.','#..'];BM(rows,x,y-1,I)}
+  else if(st==='happy')BM(['.#.','#.#'],x,y,I);
+  else if(st==='dizzy')BM(['#.#','.#.','#.#'],x,y,I);
+  else if(st==='sad'){R(x,y+1,3,1,I);if(!right)R(x+1,y+3,1,2,C.tear)}
+  else if(blink)R(x,y+2,3,1,I);
+  else{R(x+1,y,2,3,I);R(x+1,y,1,1,'#fff')}
+}
+function bunny(st,v){
+  const amp=v>25?(v>60?2:1):0,dy=-Math.round(Math.abs(Math.sin(ph*Math.PI))*amp);
+  const jit=st==='dizzy'?(frame%4<2?-1:1):0,eo=st==='dizzy'?jit:(amp&&Math.sin(ph*Math.PI*2)>.3?1:0),sad=st==='sad';
+  const bx=BX+jit,by=BY,hx=bx,hy=by-24+dy,ey=by-41+dy+(sad?6:0),ex=sad?8:5;
+  E(BX,BY+1,15,2,C.floor2);
+  EO(bx-5,by-1,3,2,C.wh);EO(bx+5,by-1,3,2,C.wh);
+  EO(bx-ex-eo,ey,3,9,C.wh);E(bx-ex-eo,ey+1,1,6,C.pk);EO(bx+ex+eo,ey,3,9,C.wh);E(bx+ex+eo,ey+1,1,6,C.pk);
+  EO(bx,by-8+dy,9,7,C.wh);E(bx,by-6+dy,5,4,'#fff3f7');
+  EO(hx,hy,12,10,C.wh);
+  for(let x=-13;x<=13;x++){const y=Math.round(-Math.sqrt(Math.max(0,1-(x/14)**2))*12);R(hx+x,hy+y-1,1,2,C.hot)}
+  R(hx-16,hy-5,5,10,C.ink);R(hx-15,hy-4,3,8,C.hot);R(hx-15,hy-4,1,3,C.pk);
+  R(hx+12,hy-5,5,10,C.ink);R(hx+13,hy-4,3,8,C.hot);R(hx+13,hy-4,1,3,C.pk);
+  const blink=(tt%3.2)<.12;eyes(st,hx-7,hy-1,false,blink);eyes(st,hx+5,hy-1,true,blink);
+  const ck=st==='excited'||st==='happy'?C.hot:C.pk;R(hx-10,hy+2,3,1,ck);R(hx+8,hy+2,3,1,ck);
+  if(st==='excited'||st==='happy'){R(hx-1,hy+3,3,2,C.ink);R(hx,hy+4,1,1,C.hot)}
+  else if(st==='sad')R(hx-1,hy+4,3,1,C.ink);
+  else if(st==='dizzy')BM(['.#.#.','#.#.#'],hx-2,hy+3,C.ink);
+  else BM(['#.#.#','.#.#.'],hx-2,hy+3,C.ink);
+  const sw=amp?Math.round(Math.sin(ph*Math.PI*2)):0;
+  EO(bx-9,by-11+dy-sw,2,2,C.wh);
+  if(st==='excited')EO(hx+12,hy+6,2,2,C.wh);else EO(bx+9,by-11+dy+sw,2,2,C.wh);
+  return{hx,hy};
+}
+function arcs(x,y,dir,n,col){for(let i=1;i<=n;i++){const r=2+i*2;for(let j=-r;j<=r;j++){const o=Math.round((1-(j/r)**2)*2);R(x+dir*(i*3+o),y+j,1,1,col)}}}
+const NC=[C.hot,C.lil,C.mint,C.gold,C.pk];
+function spawn(x,y,big){if(P.length>110)return;P.push({x,y,vx:(Math.random()-.5)*12,vy:-(12+Math.random()*16)*(big?1.4:1),life:1.6+Math.random(),age:0,k:Math.random()<.5,c:big&&Math.random()<.5?C.red:pick(NC),big,sd:Math.random()*6})}
+function draw(dt){
+  room();
+  const srcs=state==='title'?[]:G.src,hp=srcs[0]||{vol:40,tele:0};
+  const sp=srcs.find(s=>s.id==='sp'),t=srcs.find(s=>s.id==='tv');
+  if(sp)speaker(true,sp.vol);if(t)tv(t.vol);
+  const zv=zone(loud);
+  let st='normal';
+  if(state==='over')st='dizzy';
+  else if(state!=='title'){if(hp.tele>0&&!hp.feint||hp.tele>0)st='excited';else if(zv==='danger')st='dizzy';else if(G.src.some(s=>s.vol<25))st='sad';else if(G.mult>=2)st='happy'}
+  const {hx,hy}=bunny(st,state==='over'?0:hp.vol);
+  if(hp.vol>55&&state!=='over'){const n=hp.vol>80?3:hp.vol>65?2:1,col=hp.vol>80?C.red:C.hot,show=1+Math.floor((ph*2)%n);arcs(hx-16,hy,-1,Math.min(n,show),col);arcs(hx+16,hy,1,Math.min(n,show),col)}
+  const blinkOn=frame%10<6;
+  for(const s of srcs){if(s.tele>0&&blinkOn){const p=s.id==='hp'?[hx+17,hy-22]:s.id==='sp'?[SPX+9,SPY-16]:[TVX+13,TVY-24];BM(EX,p[0],p[1]+(frame%8<4?0:-1),C.red,2)}}
+  if(state!=='over'){
+    const list=state==='title'?[{id:'hp',vol:38}]:srcs;
+    for(const s of list){const rate=(state==='title'?1.6:1+s.vol/8)*(state==='talk'?.5:1);if(Math.random()<rate*dt){
+      const big=s.vol>=80,pos=s.id==='hp'?[Math.random()<.5?hx-18:hx+14,hy-8]:s.id==='sp'?[SPX+8,SPY-4]:[TVX+13,TVY-6];spawn(pos[0],pos[1],big)}}
+  }
+  for(let i=P.length-1;i>=0;i--){const p=P[i];p.age+=dt;p.x+=p.vx*dt+Math.sin(p.age*4+p.sd)*.3;p.y+=p.vy*dt;if(p.age>p.life||p.y<-16){P.splice(i,1);continue}
+    if(p.life-p.age<.4&&frame%4<2)continue;BM(p.k?N2:N1,p.x,p.y,p.c,p.big?2:1)}
+  if(state==='play'&&G.mult>=3&&blinkOn){BM(SP,hx-24,hy-18,C.gold);BM(SP,hx+20,hy+10,C.mint);if(G.mult>=4)BM(SP,hx+22,hy-26,C.hot)}
+  if(state==='play'&&zv==='danger'&&frame%8<4){R(0,0,160,2,C.red);R(0,118,160,2,C.red);R(0,0,2,120,C.red);R(158,0,2,120,C.red)}
+  if(G.flash>0){G.flash-=dt;cx.fillStyle='rgba(255,77,106,.35)';cx.fillRect(0,0,160,120)}
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;frame++;
+  update(dt);
+  loud=state==='title'?40:state==='over'?20:Math.max(...G.src.map(s=>s.vol));
+  ph+=dt*bpm()/60;
+  if(ac){const tg=muted?0:.06+.08*loud/100;mg.gain.setTargetAtTime(tg,ac.currentTime,.1);sg.gain.setTargetAtTime(muted?0:.12,ac.currentTime,.05);if(muted)kiinTone(false)}
+  draw(dt);
+  if(state!=='title'){
+    G.src.forEach((s,i)=>{const m=$('mk'+i);if(m)m.style.left=s.vol+'%';const b=m&&m.closest('.sb');if(b){b.classList.toggle('tele',s.tele>0);b.classList.toggle('danger',s.vol>=80)}});
+    const zl=$('zl0');if(zl)zl.textContent=ZL[zone(G.src[0].vol)];
+    $('score').textContent=String(Math.floor(G.score)).padStart(6,'0');$('mult').textContent=G.mult>1?'×'+G.mult:'';
+  }
+  requestAnimationFrame(loop);
+}
+renderHearts();buildCtrl();say(HOWTO,true);requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
